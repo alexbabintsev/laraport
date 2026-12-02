@@ -8,6 +8,22 @@ All notable changes to laraport are documented here.
 
 ---
 
+## [0.5.0] - 2026-12-02
+
+### Added
+- Laravel for Go: a container whose main process is a Laravel for Go binary (found by the "Laravel for Go" name in the program, then by `<app> list`) gets the same Laravel tab as Laravel for Rust apps: Console, Routes (with route names; `v` hides the framework's `go.laravel.com` routes and its health check), Schedule, failed jobs, migrations on the card and the deploy actions. The card shows "Laravel for Go" and its version, read from the Go build information in the binary.
+- Errors reads Laravel for Go's `log/slog` lines, text and JSON: grouped by level, the error's Go type (a failed job by the job's name), its `file:line` and the message; a panic's stack stays in the latest entry. The log viewer's level filter and `laraport mcp`'s `read_log` know slog's levels.
+- `laraport mcp` reads Laravel for Go apps the way it reads Laravel for Rust apps.
+
+### Changed
+- One pass over the container's main program looks for both frameworks' names, so finding a compiled Laravel app stays quick on a 30 MB Go binary.
+- A route that answers any method shows ANY.
+
+### Fixed
+- Routes: a route without a name, middleware or domain shows an empty cell, as `route:list` does, instead of "NULL".
+
+---
+
 ## [0.4.0] - 2026-12-02
 
 ### Added
