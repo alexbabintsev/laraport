@@ -105,6 +105,22 @@ Other clients take the same command (`laraport mcp`, optionally with a config pa
 - Log tools read only the app's log files (`storage/logs` and the container's `custom_logs`), never `.env` or other files; Artisan runs only known reads, and not `config:show`.
 - Database and Redis passwords are used to connect and never returned. Logs, job payloads and tables can still hold personal data, and what the agent reads goes to its model: hide a server from agents with *Hide from AI agents* in its settings (`hide_from_mcp: true`).
 
+### Laravel for Rust
+
+[Laravel for Rust](https://laravel.com/rust/docs/installation) apps are one compiled binary, which is their console too. laraport finds that binary in the container (it has to carry the "Laravel for Rust" name; nothing else is run to find it) and gives it a Laravel tab of its own:
+
+- **Console**: every command of `<app> list`, with autocomplete, run in the app's directory.
+- **Routes** from `route:list --json`, with their handlers and middleware; `v` hides the framework's own.
+- **Schedule** from `schedule:list --json`; `t` runs a command task now (the binary has no `schedule:test`, so it runs as the command itself).
+- **Queues**: failed jobs with retry, forget and flush.
+- **Migrations** on the container's card and in **Run migrations** (`<app> migrate --force`), plus **Restart queue workers** and **Clear the cache**.
+- **Errors**: the `tracing` logs (text or JSON) grouped by kind, with the error's type and its `file:line:col`, from `storage/logs` when the `daily` channel is on, else from the Docker logs; failed jobs from the worker's output count too.
+- **Environment** and the app's **database** from `DATABASE_URL`, as for PHP apps.
+
+Tinker and Horizon have no counterpart in Laravel for Rust, so they are not offered. The image needs a shell (`sh`), as every screen of laraport does.
+
+`laraport mcp` reads these apps too: `app_overview` (the version, `APP_ENV`, debug mode, pending migrations), routes, the schedule, failed jobs, the grouped `tracing` errors (from the Docker logs when there are no log files), the database from `DATABASE_URL`, and the binary's read-only commands through `artisan` (`list`, `help`, `route:list`, `schedule:list`, `migrate:status`, `queue:failed`, `workflow:list`, `workflow:show`).
+
 ### And more
 
 - **Artisan, Composer and npm**: every command with its description and autocomplete; your own command groups in the config. `ctrl+t` runs the command in the terminal instead, for commands that ask questions (`make:filament-user`, Laravel Prompts).

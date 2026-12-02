@@ -8,6 +8,19 @@ All notable changes to laraport are documented here.
 
 ---
 
+## [0.4.0] - 2026-12-02
+
+### Added
+- Laravel for Rust: a container whose main process is a Laravel for Rust binary (found by the "Laravel for Rust" name in the program, before anything runs) gets a Laravel tab of its own. Console runs the binary's commands with autocomplete (from `<app> list`); Routes reads `route:list --json` (handlers in place of actions, no name column, `v` hides the framework's `laravel::` routes); Schedule reads `schedule:list --json`, and `t` runs a command task now as the command itself, since there is no `schedule:test`; Queues lists the failed jobs from `queue:failed`, with retry, forget and flush; the container's card shows the version and pending migrations; the deploy actions are Run migrations (`<app> migrate --force`), Restart queue workers and Clear the cache. Environment, the app's database from `DATABASE_URL` and Download storage work as for PHP apps. Tinker, Horizon, Composer and `artisan about` are not offered.
+- Errors reads Laravel for Rust's `tracing` logs, text and JSON: entries are grouped by level, the error's type, its `file:line:col` and the message with numbers blanked out, and the queue worker's "<job> failed" lines count as errors with the message on the next line. Without log files (Laravel for Rust logs to stderr by default) the summary reads the end of the Docker logs.
+- The log viewer knows `tracing`'s levels (`TRACE` counts as debug) and the worker's job failures, for the level filter and the jumps between errors.
+- `laraport mcp` reads Laravel for Rust apps: `app_overview` gives the version, the app's settings from the environment and `.env` (`APP_ENV`, `APP_DEBUG`, `APP_URL`, the log channel; no secrets) and its migrations; `routes`, `schedule` and `queues` (the failed jobs) use the binary's commands; `log_errors` groups the `tracing` errors, from the end of the Docker logs when the app writes no log files; `read_log`'s level filter reads `tracing`'s levels; `db_*` and `redis_*` reach the database and Redis from `DATABASE_URL` and `REDIS_URL`; `artisan` runs the binary's read-only commands (`list`, `help`, `route:list`, `schedule:list`, `migrate:status`, `queue:failed`, `workflow:list`, `workflow:show`). `horizon` says the app has none.
+
+### Fixed
+- Errors: a `tracing` or JSON entry ends with its line, so the server's own output after an error ("Stopping...") no longer shows in its latest entry.
+
+---
+
 ## [0.3.6] - 2026-11-20
 
 ### Added
