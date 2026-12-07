@@ -101,7 +101,7 @@ claude mcp add laraport -- laraport mcp
 
 Other clients take the same command (`laraport mcp`, optionally with a config path) in their MCP settings. Every tool only reads:
 
-- SQL has to be a single `SELECT` (`WITH`, `VALUES`, `TABLE`), and the database refuses writes anyway: PostgreSQL runs it in a `READ ONLY` transaction that is rolled back and stopped after 30 seconds, MySQL and MariaDB in a `READ ONLY` session, SQLite opens the file read-only.
+- SQL has to be a single `SELECT` (`WITH`, `VALUES`, `TABLE`), and the database refuses writes anyway: PostgreSQL runs it in a `READ ONLY` transaction that is rolled back and stopped after 30 seconds, MySQL and MariaDB in a `READ ONLY` session, SQLite opens the file read-only. The clients' own commands are off (`--binary-mode` for mysql, `-safe` for sqlite3, which needs sqlite3 3.37 or newer), so a query cannot reach the container's shell or files. Functions a read-only transaction does not stop are refused: the server's files (`pg_read_file`, `pg_ls_dir`, `LOAD_FILE`, `lo_export`), other sessions (`pg_terminate_backend`), settings (`set_config`, `pg_reload_conf`), `dblink`, and SQL run from a string (`query_to_xml`, `ts_stat`).
 - Log tools read only the app's log files (`storage/logs` and the container's `custom_logs`), never `.env` or other files; Artisan runs only known reads, and not `config:show`.
 - Database and Redis passwords are used to connect and never returned. Logs, job payloads and tables can still hold personal data, and what the agent reads goes to its model: hide a server from agents with *Hide from AI agents* in its settings (`hide_from_mcp: true`).
 
@@ -157,7 +157,7 @@ sudo install laraport /usr/local/bin/
 
 **Windows**: there is no native build. laraport should run in WSL2 with either install above, but it has not been tested there yet. `docker` has to work inside WSL (Docker Desktop with WSL integration, or Docker Engine in WSL), and SSH keys belong in the `~/.ssh` of WSL, not of Windows. [More on the site](https://laraport.app/docs/installation/#windows).
 
-Your servers need Docker and SSH, nothing else. laraport authenticates with your `key:` from the config, then `ssh-agent`, then the standard keys in `~/.ssh`, and checks host keys against `~/.ssh/known_hosts`.
+Your servers need Docker and SSH, nothing else. laraport authenticates with your `key:` from the config, then `ssh-agent`, then the standard keys in `~/.ssh`, and checks host keys against `~/.ssh/known_hosts`. A server it has not met before is trusted when you open it, and its key's fingerprint is shown so you can compare it with the server's own (`host_key_check: strict` in the settings refuses such servers instead); the home screen's background check and `laraport mcp` never trust a new server.
 
 ## Quick start
 
@@ -220,7 +220,7 @@ Keys are checked on your computer, so nothing is sent anywhere. Versions release
 - **Nothing on the server.** laraport runs the docker commands you would, over your SSH connection. No agent, no open ports, no telemetry. Once a day it asks GitHub for its own latest release, to say on the home screen when a newer one is out; nothing about you is sent, and *Check for new versions* in Settings (or `LARAPORT_NO_UPDATE_CHECK=1`) turns it off.
 - **Secrets stay off the command line.** Database passwords and Tinker code travel over stdin, so `ps` on the server never shows them.
 - **You see it before it runs.** Every change shows its exact command or SQL, with Cancel focused. Production is marked, Tinker asks first, and table editing and restoring dumps have to be switched on.
-- **Read-only servers.** Mark a server *Read-only* (`read_only: true`) and laraport refuses everything that would change it: commands other than known reads (`route:list`, `composer show`…), restarts and deploys, edits of files and tables, SQL other than a single SELECT, Tinker, shells, uploads, restores and tunnels. Logs, tables, inspect and downloads work as usual. It guards laraport's own actions; for a guarantee at the database, connect with a read-only database user.
+- **Read-only servers.** Mark a server *Read-only* (`read_only: true`) and laraport refuses everything that would change it: commands other than known reads (`route:list`, `composer show`…), restarts and deploys, edits of files and tables, SQL other than a single SELECT, Tinker, shells, uploads, restores and tunnels. Logs, tables, inspect and downloads work as usual. Tables and SELECT queries run as `laraport mcp` runs them: in a `READ ONLY` transaction or session, with the clients' own commands off, and a table filter stays one condition (no `;`). It guards laraport's own actions; for a guarantee at the database, connect with a read-only database user.
 - **AI agents only read.** `laraport mcp` offers agents tools that read and nothing else (see [above](#your-ai-agent-on-the-same-servers-mcp)), with the same license limits as the UI; servers marked *Hide from AI agents* are not offered at all.
 - **Local files are private.** `config.yaml`, the history (`history.json`), the journal and downloads are written with mode `0600`.
 
